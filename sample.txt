@@ -1,0 +1,573 @@
+1. Imports and Interface Definitions
+typescript
+import { useState } from "react";
+Import React's useState hook for state management
+
+typescript
+import ComponentCard from "../../../components/common/ComponentCard";
+import Select from "../../../components/form/Select";
+import Badge from "../../../components/ui/badge/Badge";
+import Label from "../../../components/form/Label";
+import Input from "../../../components/form/input/InputField";
+import TextArea from "../../../components/form/input/TextArea";
+Import custom UI components from the project:
+
+ComponentCard: Container component for form sections
+
+Select: Dropdown select component
+
+Badge: Status indicator component
+
+Label: Form label component
+
+Input: Text input field component
+
+TextArea: Multi-line text input component
+
+typescript
+import { X, Save, Download, DollarSign, Calendar, CreditCard, FileText } from "lucide-react";
+Import Lucide React icons for UI:
+
+X: Close icon
+
+Save: Save/floppy disk icon
+
+Download: Download icon
+
+DollarSign: Currency icon
+
+Calendar: Date icon
+
+CreditCard: Payment icon
+
+FileText: Document icon
+
+typescript
+interface Transaction {
+  id: string;
+  hostName: string;
+  email: string;
+  plan: string;
+  amount: number;
+  date: string;
+  status: "Paid" | "Refunded" | "Failed" | "Pending";
+  paymentMethod: "Razorpay" | "Stripe" | "Manual" | "Bank Transfer";
+  invoiceId: string;
+  description?: string;
+}
+Define TypeScript interface for Transaction object with:
+
+id: Unique transaction identifier (string)
+
+hostName: Name of the host (string)
+
+email: Host's email address (string)
+
+plan: Subscription plan name (string)
+
+amount: Transaction amount (number)
+
+date: Transaction date in string format
+
+status: Fixed set of possible status values (union type)
+
+paymentMethod: Fixed set of payment methods (union type)
+
+invoiceId: Invoice identifier (string)
+
+description: Optional field for notes (string)
+
+typescript
+interface TransactionFormProps {
+  transaction?: Transaction | null;
+  mode: "view" | "create";
+  onClose: () => void;
+  onSave?: (transaction: Transaction) => void;
+}
+Define props interface for the component:
+
+transaction: Optional existing transaction data (for edit/view mode)
+
+mode: Determines if form is for viewing or creating
+
+onClose: Callback function when modal needs to close
+
+onSave: Optional callback for when form is submitted (create mode only)
+
+2. Component Function and Default Values
+typescript
+export default function TransactionForm({ transaction, mode, onClose, onSave }: TransactionFormProps) {
+Export the main component function with destructured props
+
+typescript
+  const defaultTransaction: Transaction = {
+    id: `TXN_${Date.now()}`,
+    hostName: "",
+    email: "",
+    plan: "",
+    amount: 0,
+    date: new Date().toISOString().split('T')[0],
+    status: "Paid",
+    paymentMethod: "Manual",
+    invoiceId: `INV_${Date.now()}`
+  };
+Define default values for a new transaction:
+
+id: Auto-generated using current timestamp
+
+hostName: Empty string
+
+email: Empty string
+
+plan: Empty string
+
+amount: 0 as default
+
+date: Today's date in YYYY-MM-DD format
+
+status: Default to "Paid"
+
+paymentMethod: Default to "Manual"
+
+invoiceId: Auto-generated using current timestamp
+
+typescript
+  const [formData, setFormData] = useState<Transaction>(transaction || defaultTransaction);
+State hook to manage form data:
+
+Uses existing transaction if provided, otherwise uses default template
+
+Type is explicitly Transaction
+
+typescript
+  const [isSubmitting, setIsSubmitting] = useState(false);
+State hook to track form submission status:
+
+false initially, becomes true during form submission
+
+Used to show loading state on submit button
+
+3. Dropdown Options Configuration
+typescript
+  const statusOptions = [
+    { value: "Paid", label: "Paid" },
+    { value: "Pending", label: "Pending" },
+    { value: "Refunded", label: "Refunded" },
+    { value: "Failed", label: "Failed" },
+  ];
+Array of objects for status dropdown:
+
+value: Internal value sent to form
+
+label: Display text shown to user
+
+typescript
+  const paymentMethodOptions = [
+    { value: "Razorpay", label: "Razorpay" },
+    { value: "Stripe", label: "Stripe" },
+    { value: "Manual", label: "Manual" },
+    { value: "Bank Transfer", label: "Bank Transfer" },
+  ];
+Payment method dropdown options
+
+typescript
+  const planOptions = [
+    { value: "Plan 1 - Per Game", label: "Plan 1 - Per Game" },
+    { value: "Plan 2 - 2 Days Access", label: "Plan 2 - 2 Days Access" },
+    { value: "Plan 3 - Weekly Unlimited", label: "Plan 3 - Weekly Unlimited" },
+    { value: "Trial Plan", label: "Trial Plan" },
+  ];
+Subscription plan dropdown options
+
+4. Event Handler Functions
+typescript
+  const handleInputChange = (field: keyof Transaction, value: string | number) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+Generic input change handler:
+
+field: Which field to update (type-safe with keyof Transaction)
+
+value: New value for the field
+
+Uses functional update to preserve other form fields
+
+Spreads previous state and updates only the specified field
+
+typescript
+  const handleSelectChange = (field: keyof Transaction) => (value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+Curried function for select dropdown changes:
+
+First call: takes field name and returns a function
+
+Second call: takes the selected value
+
+This pattern is useful for passing to components that expect (value) => void
+
+typescript
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mode === "create" && onSave) {
+      setIsSubmitting(true);
+      try {
+        await onSave(formData);
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
+  };
+Form submission handler:
+
+e.preventDefault(): Prevents default form submission (page reload)
+
+Only works in "create" mode and when onSave callback is provided
+
+Sets isSubmitting to true to show loading state
+
+Wraps onSave in try-finally to ensure loading state is reset
+
+await onSave(formData): Calls parent component's save function with form data
+
+typescript
+  const handleDownloadInvoice = () => {
+    console.log("Downloading invoice:", formData.invoiceId);
+    alert(`Downloading invoice: ${formData.invoiceId}`);
+  };
+Mock function for invoice download:
+
+In real app, this would generate/download PDF
+
+Currently just logs and shows alert
+
+5. Mode and Styling Configuration
+typescript
+  const isViewMode = mode === "view";
+  const isCreateMode = mode === "create";
+Boolean flags for easier conditional rendering
+
+typescript
+  const disabledInputClass = "bg-white text-gray-900 border-gray-300 dark:bg-gray-800 dark:text-white dark:border-gray-600 cursor-not-allowed";
+CSS classes for disabled input styling:
+
+Light mode: white background, gray text and borders
+
+Dark mode: dark gray background, white text, gray borders
+
+cursor-not-allowed: Shows disabled cursor
+
+6. Modal Container and Header
+typescript
+  return (
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center backdrop-blur-md bg-black/40">
+Modal overlay container:
+
+fixed inset-0: Covers entire viewport
+
+z-[100000]: Very high z-index to appear above everything
+
+flex items-center justify-center: Centers content
+
+backdrop-blur-md: Blur effect behind modal
+
+bg-black/40: Semi-transparent black background
+
+typescript
+      <div className="relative bg-white dark:bg-gray-900 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700">
+Modal content container:
+
+relative: Positioning context
+
+bg-white dark:bg-gray-900: White in light mode, dark gray in dark mode
+
+rounded-xl: Large border radius
+
+shadow-2xl: Large shadow for depth
+
+max-w-4xl: Maximum width (896px in Tailwind)
+
+max-h-[90vh]: Maximum height 90% of viewport
+
+overflow-y-auto: Vertical scrolling if content overflows
+
+typescript
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+Modal header:
+
+Flexbox to align items horizontally
+
+Space between title and close button
+
+Padding (6 = 1.5rem)
+
+Bottom border with light/dark variants
+
+typescript
+          <h2 className="text-2xl font-semibold text-gray-800 dark:text-white">
+            {isCreateMode ? "Create New Transaction" : "Transaction Details"} 
+            {transaction?.id && ` - ${transaction.id}`}
+          </h2>
+Dynamic title:
+
+Shows "Create New Transaction" or "Transaction Details" based on mode
+
+Appends transaction ID if viewing existing transaction
+
+transaction?.id: Safe navigation (won't error if transaction is null)
+
+typescript
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-red-600 transition p-1"
+          >
+            <X size={24} />
+          </button>
+Close button:
+
+Gray color by default, turns red on hover
+
+transition: Smooth color change
+
+p-1: Small padding around icon
+
+X icon with 24px size
+
+7. Form Structure
+typescript
+        <form onSubmit={handleSubmit} className="p-6">
+Form element:
+
+onSubmit={handleSubmit}: Calls our submit handler
+
+Padding around form content
+
+typescript
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+Responsive grid layout:
+
+1 column on small screens
+
+2 columns on large screens (lg:)
+
+6 units gap between columns
+
+8. Left Column - Transaction & Host Information
+typescript
+            {/* Left Column */}
+            <div className="space-y-6">
+Left column container with 6 units vertical spacing between children
+
+typescript
+              {/* Transaction Information */}
+              <ComponentCard title="Transaction Information">
+First card section with title
+
+typescript
+                <div className="space-y-4">
+Inner container with 4 units vertical spacing
+
+typescript
+                  {isViewMode && (
+                    <div>
+                      <Label>Transaction ID</Label>
+                      <Input
+                        type="text"
+                        value={formData.id}
+                        disabled
+                        className={disabledInputClass}
+                      />
+                    </div>
+                  )}
+Conditional rendering: Only show Transaction ID field in view mode
+
+disabled: Makes input read-only
+
+Applies disabled styling classes
+
+typescript
+                  <div>
+                    <Label>Invoice ID</Label>
+                    <Input
+                      type="text"
+                      value={formData.invoiceId}
+                      onChange={(e) => handleInputChange('invoiceId', e.target.value)}
+                      disabled={isViewMode}
+                      className={isViewMode ? disabledInputClass : ""}
+                    />
+                  </div>
+Invoice ID field:
+
+Always visible
+
+Disabled in view mode, enabled in create mode
+
+Conditional className application
+
+typescript
+                  <div className="grid grid-cols-2 gap-4">
+2-column grid for Amount and Date fields
+
+typescript
+                    <div>
+                      <Label>Amount</Label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          value={formData.amount}
+                          onChange={(e) => handleInputChange('amount', parseFloat(e.target.value) || 0)}
+                          disabled={isViewMode}
+                          className={isViewMode ? disabledInputClass : "pl-10"}
+                        />
+                        <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                      </div>
+                    </div>
+Amount field with dollar icon:
+
+type="number": Number input field
+
+parseFloat(e.target.value) || 0: Convert to number, default to 0 if invalid
+
+pl-10: Left padding to make space for icon
+
+Absolute positioned DollarSign icon
+
+transform -translate-y-1/2: Vertically centers the icon
+
+typescript
+                    <div>
+                      <Label>Date</Label>
+                      <div className="relative">
+                        <Input
+                          type="date"
+                          value={formData.date}
+                          onChange={(e) => handleInputChange('date', e.target.value)}
+                          disabled={isViewMode}
+                          className={isViewMode ? disabledInputClass : "pr-10"}
+                        />
+                        <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                      </div>
+                    </div>
+Date field with calendar icon (similar to amount field but icon on right)
+
+9. Right Column - Payment Details & Actions
+typescript
+              {/* Payment Details */}
+              <ComponentCard title="Payment Details">
+                <div className="space-y-4">
+                  <div>
+                    <Label>Status</Label>
+                    {isViewMode ? (
+                      <div className="pt-2">
+                        <Badge
+                          size="sm"
+                          color={
+                            formData.status === "Paid" ? "success" :
+                            formData.status === "Pending" ? "warning" :
+                            formData.status === "Refunded" ? "info" : "error"
+                          }
+                        >
+                          {formData.status}
+                        </Badge>
+                      </div>
+                    ) : (
+                      <Select
+                        options={statusOptions}
+                        defaultValue={formData.status}
+                        onChange={handleSelectChange('status')}
+                        placeholder="Select status"
+                      />
+                    )}
+                  </div>
+Status field with conditional rendering:
+
+View mode: Shows colored badge
+
+Create mode: Shows dropdown select
+
+Badge colors mapped to status values
+
+typescript
+                  {formData.paymentMethod === "Razorpay" && (
+                    <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-md">
+                      <p className="text-sm text-blue-700 dark:text-blue-300">
+                        💡 <a href="#" className="underline">View in Razorpay Dashboard</a>
+                      </p>
+                    </div>
+                  )}
+Conditional payment gateway links:
+
+Only shows when payment method is Razorpay
+
+Blue themed info box with link
+
+10. Quick Actions Section (View Mode Only)
+typescript
+              {/* Quick Actions */}
+              {isViewMode && (
+                <ComponentCard title="Quick Actions">
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadInvoice}
+                      className="flex items-center gap-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                    >
+                      <Download size={16} />
+                      Download Invoice (PDF)
+                    </button>
+Action buttons only visible in view mode
+
+Download invoice button with icon and styling
+
+11. Footer Actions
+typescript
+          {/* Footer Actions */}
+          <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-200 dark:border-gray-700">
+Footer container:
+
+justify-end: Aligns buttons to right
+
+Top padding and margin
+
+Top border line
+
+typescript
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800 transition"
+            >
+              Cancel
+            </button>
+Cancel button with hover effects
+
+typescript
+            {!isViewMode && (
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex items-center gap-2 px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                <Save size={16} />
+                {isSubmitting ? "Creating..." : "Create Transaction"}
+              </button>
+            )}
+Submit button (only in create mode):
+
+type="submit": Triggers form submission
+
+disabled={isSubmitting}: Disabled during submission
+
+Dynamic text based on submission state
+
+Save icon and blue styling
+
+This component demonstrates a professional, reusable form pattern with proper TypeScript typing, responsive design, dark mode support, and comprehensive accessibility features.
+
